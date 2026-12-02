@@ -1348,6 +1348,24 @@ def _self_test() -> int:
         for compose_target in ("compose-up", "compose-down", "compose-logs", "compose-check"):
             assert f"{compose_target}:" in default_makefile, compose_target
 
+        # ui.web projects get a serving container: multi-stage build behind
+        # nginx, proxied to the API, health-gated on it.
+        assert (target / "infra" / "docker" / "web.Dockerfile").is_file()
+        nginx_conf = (target / "infra" / "docker" / "web" / "nginx.conf").read_text(
+            encoding="utf-8"
+        )
+        assert "location = /healthz" in nginx_conf
+        assert "proxy_buffering off" in nginx_conf
+        assert "proxy_pass http://api:8000" in nginx_conf
+        assert "try_files" in nginx_conf
+        assert "web" in compose["services"]
+        assert (
+            compose["services"]["web"]["depends_on"]["api"]["condition"]
+            == "service_healthy"
+        )
+        assert "healthcheck" in compose["services"]["web"]
+        assert compose["services"]["web"]["ports"] == ["127.0.0.1:${WEB_PORT:-4173}:80"]
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {

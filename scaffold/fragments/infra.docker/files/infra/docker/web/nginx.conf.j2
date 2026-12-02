@@ -1,0 +1,34 @@
+# Container nginx for the built web bundle: static files, an API reverse
+# proxy, and an SPA fallback. Reload-safe, no client-specific values.
+
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Liveness probe for the compose healthcheck.
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    # Reverse proxy to the API service. Buffering off keeps server-sent
+    # events streaming instead of being batched by nginx.
+    location /api/ {
+        proxy_pass http://api:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $$host;
+        proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $$scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
+
+    # SPA fallback: unknown paths serve the app shell.
+    location / {
+        try_files $$uri $$uri/ /index.html;
+    }
+}
