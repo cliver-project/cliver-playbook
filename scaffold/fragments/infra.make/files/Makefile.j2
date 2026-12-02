@@ -62,6 +62,26 @@ web-init: ## Install the web dependencies
 .PHONY: db-up
 db-up: ## Start PostgreSQL
 	docker compose -f infra/docker/docker-compose.yml up -d db
+
+.PHONY: compose-up
+compose-up: ## Start the full compose stack (db, migrate, api, model{% if enabled('ui.web') %}, web{% endif %}) and wait for health
+	docker compose -f infra/docker/docker-compose.yml up -d --build --wait
+
+.PHONY: compose-down
+compose-down: ## Stop the compose stack and remove its containers
+	docker compose -f infra/docker/docker-compose.yml down
+
+.PHONY: compose-logs
+compose-logs: ## Follow the compose stack logs
+	docker compose -f infra/docker/docker-compose.yml logs -f
+
+.PHONY: compose-check
+compose-check: ## Verify every compose service reports healthy
+	@docker compose -f infra/docker/docker-compose.yml ps --format json > /dev/null; \
+	docker compose -f infra/docker/docker-compose.yml ps --format json | while read -r svc; do \
+		state=$$(printf '%s' "$$svc" | sed -n 's/.*"Health":"\([^"]*\)".*/\1/p'); \
+		case "$$state" in healthy) ;; *) echo "unhealthy service: $$svc" >&2; exit 1 ;; esac; \
+	done; echo "compose stack healthy"
 {% endif %}
 
 {% if enabled('api.python') %}

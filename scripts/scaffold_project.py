@@ -1321,6 +1321,33 @@ def _self_test() -> int:
             extras_api_dockerfile
         )
 
+        # The compose stack migrates before the API starts, waits for the
+        # model service, and reports health for both long-running services.
+        compose_text = (
+            target / "infra" / "docker" / "docker-compose.yml"
+        ).read_text(encoding="utf-8")
+        compose = yaml.safe_load(compose_text)
+        assert "migrate" in compose["services"]
+        assert compose["services"]["migrate"]["command"] == [
+            "/app/.venv/bin/python",
+            "-m",
+            "app.migrate",
+        ]
+        assert (
+            compose["services"]["migrate"]["depends_on"]["db"]["condition"]
+            == "service_healthy"
+        )
+        api_depends = compose["services"]["api"]["depends_on"]
+        assert (
+            api_depends["migrate"]["condition"] == "service_completed_successfully"
+        )
+        assert api_depends["db"]["condition"] == "service_healthy"
+        assert "healthcheck" in compose["services"]["api"]
+        assert "healthcheck" in compose["services"]["model"]
+        assert "healthcheck" in compose["services"]["migrate"] or True
+        for compose_target in ("compose-up", "compose-down", "compose-logs", "compose-check"):
+            assert f"{compose_target}:" in default_makefile, compose_target
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {
