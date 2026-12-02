@@ -2,7 +2,19 @@
 """Validate a project manifest describing how a project consumes the playbook.
 
 Usage:
-    uv run python scripts/validate_project_manifest.py <manifest.yaml>
+    uv run python scripts/validate_project_manifest.py [--schema MODE] <manifest.yaml>
+
+The playbook has two manifest on-ramps and therefore two schemas:
+
+- compose mode (``mode``/``packages``/``vendored``), validated by this
+  script's own rules;
+- the scaffold schema (a top-level ``scaffold`` key, as written by
+  ``scaffold_project.py``), validated against
+  ``scaffold/schema/project-manifest.schema.json`` plus the scaffolder's
+  own profile rules.
+
+The schema is auto-detected from the manifest's shape; ``--schema`` pins a
+mode so CI can fail loudly on a manifest of the wrong kind.
 
 Exit status is 0 when the manifest is valid. Otherwise every problem is
 printed on its own line to stderr and the exit status is 1.
@@ -10,6 +22,7 @@ printed on its own line to stderr and the exit status is 1.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from collections.abc import Mapping
@@ -40,6 +53,45 @@ RELEASE_TAG = re.compile(r"(?:v)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?")
 COMMIT_SHA = re.compile(r"[0-9a-f]{7,40}")
 
 REQUIRED_KEYS = ("project", "playbook", "mode", "packages", "vendored")
+
+
+def detect_schema(data: Any) -> str:
+    """Return which on-ramp a manifest belongs to.
+
+    The two schemas are disjoint: compose mode requires ``mode`` and never
+    has a top-level ``scaffold`` key; the scaffold schema always does. The
+    key's presence is therefore the whole dispatch.
+    """
+    if isinstance(data, Mapping) and "scaffold" in data:
+        return "scaffold"
+    return "compose"
+
+
+def _load_scaffold_project():
+    """Import scripts/scaffold_project.py without a package restructure."""
+    repo_root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "scaffold_project", repo_root / "scripts" / "scaffold_project.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _validate_scaffold_manifest(data: Mapping[str, Any]) -> list[str]:
+    """Validate a scaffold-schema manifest with the scaffolder's own contract."""
+    scaffold_project = _load_scaffold_project()
+    repo_root = Path(__file__).resolve().parent.parent
+    schema = scaffold_project.load_schema()
+    catalog = scaffold_project.load_catalog()
+    errors = list(
+        scaffold_project.validate_manifest_data(dict(data), schema, catalog)
+    )
+    playbook = data.get("playbook")
+    if isinstance(playbook, Mapping) and "revision" in playbook:
+        _validate_revision(playbook["revision"], "playbook.revision", errors)
+    return errors
 
 
 def _report_unknown_keys(
@@ -108,11 +160,24 @@ def _validate_vendored_entry(
     return dict(entry)
 
 
-def validate_manifest(data: dict[str, Any]) -> list[str]:
-    """Return human-readable errors; an empty list means the manifest is valid."""
+def validate_manifest(
+    data: dict[str, Any], schema_mode: str = "auto"
+) -> list[str]:
+    """Return human-readable errors; an empty list means the manifest is valid.
+
+    ``schema_mode`` picks the on-ramp: ``auto`` detects it from the
+    manifest's shape, ``compose`` and ``scaffold`` pin it (a manifest of
+    the other kind then reports errors instead of passing by accident).
+    """
+    if schema_mode not in ("auto", "compose", "scaffold"):
+        raise ValueError(f"unknown schema mode {schema_mode!r}")
     if not isinstance(data, Mapping):
         return ["manifest must be a mapping"]
 
+    if schema_mode == "scaffold" or (
+        schema_mode == "auto" and detect_schema(data) == "scaffold"
+    ):
+        return _validate_scaffold_manifest(data)
     errors: list[str] = []
     _report_unknown_keys(data, TOP_LEVEL_KEYS, "manifest", errors)
     for key in REQUIRED_KEYS:
@@ -216,6 +281,20 @@ def _self_test() -> int:
     }
     assert validate_manifest(base) == []
 
+    # The scaffold on-ramp: a manifest with a top-level `scaffold` key (as
+    # written by scaffold_project.py --plan/--apply) validates on its own
+    # schema, not the compose-mode one.
+    repo_root = Path(__file__).resolve().parent.parent
+    with (repo_root / "scaffold" / "examples" / "ai-web.yaml").open(
+        encoding="utf-8"
+    ) as handle:
+        web_data = yaml.safe_load(handle)
+    assert detect_schema(web_data) == "scaffold"
+    assert validate_manifest(web_data) == [], validate_manifest(web_data)
+    assert validate_manifest(web_data, schema_mode="compose"), (
+        "a scaffold manifest on the compose branch must report errors"
+    )
+
     for revision in ("main", "origin/main", "HEAD", "<tag-or-commit>", "feature/x"):
         manifest = {**base, "playbook": {**base["playbook"], "revision": revision}}
         assert validate_manifest(manifest), f"accepted floating revision {revision!r}"
@@ -269,14 +348,32 @@ def main(argv: list[str]) -> int:
     if argv[1:] == ["--self-test"]:
         return _self_test()
 
-    if len(argv) != 2:
+    schema_mode = "auto"
+    args = argv[1:]
+    while args and args[0].startswith("--"):
+        if args[0] == "--schema":
+            if len(args) < 2 or args[1] not in ("auto", "compose", "scaffold"):
+                print(
+                    "usage: validate_project_manifest.py "
+                    "[--schema auto|compose|scaffold] <manifest.yaml> | --self-test",
+                    file=sys.stderr,
+                )
+                return 1
+            schema_mode = args[1]
+            args = args[2:]
+        else:
+            print(f"unknown option {args[0]}", file=sys.stderr)
+            return 1
+
+    if len(args) != 1:
         print(
-            "usage: validate_project_manifest.py <manifest.yaml> | --self-test",
+            "usage: validate_project_manifest.py "
+            "[--schema auto|compose|scaffold] <manifest.yaml> | --self-test",
             file=sys.stderr,
         )
         return 1
 
-    path = Path(argv[1])
+    path = Path(args[0])
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -289,7 +386,7 @@ def main(argv: list[str]) -> int:
         print(f"{path}: invalid YAML: {exc}", file=sys.stderr)
         return 1
 
-    errors = validate_manifest(data)
+    errors = validate_manifest(data, schema_mode)
     for error in errors:
         print(error, file=sys.stderr)
     return 1 if errors else 0

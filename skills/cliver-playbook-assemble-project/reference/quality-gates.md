@@ -12,11 +12,20 @@ record a workaround as a pass. If the cause is a playbook defect, follow
 ## Gate 0 — Repository hygiene
 
 ```sh
-# The manifest must validate: same revision everywhere, known packages,
-# mode/vendored consistency.
-uv run --with pyyaml python \
+# The manifest must validate. The playbook has two on-ramps and the same
+# validator covers both: it auto-detects the schema from the manifest's
+# shape — compose mode (mode/packages/vendored) by default, the scaffold
+# schema when a top-level `scaffold:` key is present (what
+# scaffold_project.py writes). --schema {compose,scaffold} pins a mode in
+# CI so a manifest of the wrong kind fails loudly.
+uv run --with pyyaml --with jsonschema python \
   var/playbook/scripts/validate_project_manifest.py project-manifest.yaml
 ```
+
+Both on-ramps apply to the same command: a compose-mode project passes its
+manifest as-is; a scaffolded project (manifest written by the assemble skill
+or `scaffold_project.py`) passes the same file — the validator dispatches on
+the top-level `scaffold` key.
 
 ```sh
 # Pins: one tag across all three surfaces.
