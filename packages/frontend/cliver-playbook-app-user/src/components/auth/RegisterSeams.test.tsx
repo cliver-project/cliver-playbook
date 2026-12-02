@@ -51,6 +51,7 @@ describe("AuthShell footer slot", () => {
     expect(screen.getByText("Form body")).toBeTruthy();
     expect(screen.getByTestId("auth-footer")).toBeTruthy();
     const card = screen.getByText("Sign in").closest("div.rounded-xl");
+    if (!card) throw new Error("form card not found");
     const footer = screen.getByTestId("auth-footer");
     // The footer sits after the card in the column.
     expect(card.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -1,5 +1,6 @@
 {
   "nav": {
+    "administration": "管理",
     "users": "用户",
     "roles": "角色",
     "oauth": "OAuth",

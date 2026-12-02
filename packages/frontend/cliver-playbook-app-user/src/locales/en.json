@@ -1,5 +1,6 @@
 {
   "nav": {
+    "administration": "Administration",
     "users": "Users",
     "roles": "Roles",
     "oauth": "OAuth",
