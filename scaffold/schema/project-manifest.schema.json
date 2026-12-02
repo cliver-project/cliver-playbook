@@ -91,6 +91,11 @@
           "items": {
             "enum": ["auth", "settings", "agent", "rag", "mcp", "files", "billing", "rag_governance"]
           }
+        },
+        "optional_extras": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string"}
         }
       }
     },

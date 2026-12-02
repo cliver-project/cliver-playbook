@@ -42,8 +42,8 @@ init:{% if enabled('api.python') %} backend-init{% endif %}{% if enabled('model.
 
 {% if enabled('api.python') %}
 .PHONY: backend-init
-backend-init: ## Install the API dependencies
-	cd services/api && uv sync
+backend-init: ## Install the API dependencies{% set extras = api.get('optional_extras', []) %}
+	cd services/api && uv sync{% for extra in extras %} --extra {{ extra }}{% endfor %}
 {% endif %}
 
 {% if enabled('model.python') %}

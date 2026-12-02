@@ -1276,6 +1276,25 @@ def _self_test() -> int:
         )
         assert check.returncode == 0, check.stderr
 
+        # backend-init installs exactly what the manifest declares: plain
+        # `uv sync` with no optional extras, `--extra` per declared extra.
+        default_makefile = (target / "Makefile").read_text(encoding="utf-8")
+        assert "backend-init:" in default_makefile
+        assert "cd services/api && uv sync\n" in default_makefile
+        with_extras = copy.deepcopy(web)
+        with_extras["api"] = {
+            **with_extras["api"],
+            "optional_extras": ["local-system-one"],
+        }
+        extras_errors = validate_manifest_data(with_extras, schema, catalog)
+        assert extras_errors == [], extras_errors
+        extras_target = Path(temporary) / "web-with-extras"
+        apply_project(with_extras, schema, catalog, extras_target)
+        extras_makefile = (extras_target / "Makefile").read_text(encoding="utf-8")
+        assert "cd services/api && uv sync --extra local-system-one\n" in (
+            extras_makefile
+        )
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {
