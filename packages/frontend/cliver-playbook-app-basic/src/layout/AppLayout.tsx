@@ -15,7 +15,14 @@ import { ThemeToggle } from "cliver-playbook-app-basic/theme/ThemeToggle.tsx";
 
 /** One header navigation entry: a route and the i18n key of its label. */
 export interface NavItem {
-  to: string;
+  /**
+   * Route this entry links to. Optional for a pure group: a parent with
+   * ``children`` and no ``to`` renders as a chevron-only dropdown trigger —
+   * how a composed app groups another package's entries under one area
+   * without inventing a route for the group itself. An item with neither
+   * ``to`` nor ``children`` is skipped (never crashes on malformed data).
+   */
+  to?: string;
   labelKey: string;
   /**
    * Match the route exactly. Needed for "/" — a prefix match would keep the
@@ -76,17 +83,87 @@ export function AppLayout({ navItems = basicNavItems, headerExtra }: AppLayoutPr
   const linkClass = (isActive: boolean) =>
     isActive ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground";
 
+  /** The area is active when its own route is open, or any child's is. */
+  const groupActive = (item: NavItem) => {
+    if (item.to) {
+      return (
+        location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+      );
+    }
+    return (item.children ?? []).some(
+      (child) =>
+        child.to !== undefined &&
+        (location.pathname === child.to || location.pathname.startsWith(`${child.to}/`)),
+    );
+  };
+
   return (
     <div className="min-h-svh">
       <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
           <span className="text-base font-semibold tracking-tight">{t("app.title")}</span>
           <nav className="flex items-center gap-4 text-sm">
-            {navItems.map((item) =>
-              item.children && item.children.length > 0 ? (
-                <div key={item.to} className="flex items-center gap-0.5">
+            {navItems.flatMap((item) => {
+              const hasChildren = (item.children?.length ?? 0) > 0;
+              // Runtime guard: skip an entry that goes nowhere and opens
+              // nothing — malformed consumer data must not crash the shell.
+              if (!item.to && !hasChildren) return [];
+
+              /** The submenu items: links to the children that have routes. */
+              const childLinks = (item.children ?? []).flatMap((child) =>
+                child.to ? (
+                  <DropdownMenuItem key={child.to} asChild>
+                    <NavLink
+                      to={child.to}
+                      end={child.end}
+                      className={({ isActive }) =>
+                        isActive ? "text-foreground font-medium" : "text-muted-foreground"
+                      }
+                    >
+                      {t(child.labelKey)}
+                    </NavLink>
+                  </DropdownMenuItem>
+                ) : (
+                  []
+                ),
+              );
+
+              if (!hasChildren) {
+                const to = item.to!;
+                return [
                   <NavLink
-                    to={item.to}
+                    key={to}
+                    to={to}
+                    end={item.end}
+                    className={({ isActive }) => linkClass(isActive)}
+                  >
+                    {t(item.labelKey)}
+                  </NavLink>,
+                ];
+              }
+              if (!item.to) {
+                // A dropdown-only group: one trigger button, no parent link.
+                return [
+                  <DropdownMenu key={item.labelKey}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t(item.labelKey)}
+                        className={linkClass(groupActive(item))}
+                      >
+                        {t(item.labelKey)}
+                        <ChevronDownIcon className="size-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">{childLinks}</DropdownMenuContent>
+                  </DropdownMenu>,
+                ];
+              }
+              const parentTo = item.to;
+              return [
+                <div key={parentTo} className="flex items-center gap-0.5">
+                  <NavLink
+                    to={parentTo}
                     end={item.end}
                     className={({ isActive }) => linkClass(isActive)}
                   >
@@ -98,41 +175,18 @@ export function AppLayout({ navItems = basicNavItems, headerExtra }: AppLayoutPr
                         type="button"
                         aria-label={t(item.labelKey)}
                         className={linkClass(
-                          location.pathname === item.to ||
-                            location.pathname.startsWith(`${item.to}/`),
+                          location.pathname === parentTo ||
+                            location.pathname.startsWith(`${parentTo}/`),
                         )}
                       >
                         <ChevronDownIcon className="size-3.5" />
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      {item.children.map((child) => (
-                        <DropdownMenuItem key={child.to} asChild>
-                          <NavLink
-                            to={child.to}
-                            end={child.end}
-                            className={({ isActive }) =>
-                              isActive ? "text-foreground font-medium" : "text-muted-foreground"
-                            }
-                          >
-                            {t(child.labelKey)}
-                          </NavLink>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
+                    <DropdownMenuContent align="start">{childLinks}</DropdownMenuContent>
                   </DropdownMenu>
-                </div>
-              ) : (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) => linkClass(isActive)}
-                >
-                  {t(item.labelKey)}
-                </NavLink>
-              ),
-            )}
+                </div>,
+              ];
+            })}
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <LanguageSwitcher />
