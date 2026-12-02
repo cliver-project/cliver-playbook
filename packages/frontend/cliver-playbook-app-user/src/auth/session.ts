@@ -37,8 +37,23 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
-/** Paths whose own auth flows must not be hijacked by the redirect logic. */
+/**
+ * Paths whose own auth flows must not be hijacked by the redirect logic.
+ * Projects extend this list through `installAuthClient({ extraAuthPaths })`
+ * — a project-owned `/register` page belongs here, so its 401s show an
+ * inline error instead of bouncing the user to /login.
+ */
 const AUTH_PAGE_PREFIXES = ["/login", "/change-password", "/auth/callback", "/oauth/authorize"];
+
+/** Options for `installAuthClient()`. */
+export interface InstallAuthClientOptions {
+  /**
+   * Additional path prefixes whose pages handle their own auth errors. Each
+   * is matched like the built-ins: exact or trailing-slash prefix. Merged
+   * across repeated calls (the install itself stays once-only).
+   */
+  extraAuthPaths?: string[];
+}
 
 function onAuthPage(): boolean {
   return AUTH_PAGE_PREFIXES.some(
@@ -83,7 +98,13 @@ let installed = false;
  * (login, change-password, callbacks) — otherwise a rejected sign-in attempt
  * would bounce the user away from the form.
  */
-export function installAuthClient(): void {
+export function installAuthClient(options?: InstallAuthClientOptions): void {
+  // Extra paths merge on every call: the app entry point may install once
+  // while tests or lazy features register project pages later.
+  for (const path of options?.extraAuthPaths ?? []) {
+    if (!AUTH_PAGE_PREFIXES.includes(path)) AUTH_PAGE_PREFIXES.push(path);
+  }
+
   if (installed) return;
   installed = true;
 

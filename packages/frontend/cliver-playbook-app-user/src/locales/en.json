@@ -14,6 +14,7 @@
     "password": "Password",
     "signIn": "Sign in",
     "signOut": "Sign out",
+    "createAccount": "Create account",
     "orContinueWith": "or continue with",
     "ssoWith": "Continue with {{provider}}",
     "changePasswordTitle": "Change password",

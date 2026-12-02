@@ -61,6 +61,33 @@ renders a colored initial badge, and with neither the button stays plain.
 Providers are configured on the backend (`oidc.providers.<key>.labels`,
 `.icon`, `.brand_color`).
 
+### A project's own registration page
+
+This package ships the session plumbing, not the registration flow — invites,
+verification and copy differ per project and stay with the consumer. The
+seams for a project-owned register page:
+
+- `LoginPage({ registerHref })` — when set, a "Create account" link to that
+  route renders in the shell footer.
+- `AuthShell({ footer })` — any standalone auth page (a project's register,
+  invite or verification screen) can reuse the same centered chrome and put
+  its own entries below the form card.
+- `installAuthClient({ extraAuthPaths: ["/register"] })` — the redirect
+  policy treats every listed prefix like `/login`: a 401 from a request on
+  those pages shows an inline error instead of bouncing to `/login`.
+
+Wire the route at the app level, next to this package's standalone routes —
+the documented "replaced at the route level" pattern:
+
+```tsx
+// app routes — userStandaloneRoutes plus the project's own auth pages
+...userStandaloneRoutes,
+{ path: "/register", element: <RegisterPage /> },
+```
+
+A register page typically reuses `AuthShell` for the chrome and `adoptToken`
+to enter the session after a successful `POST /api/v1/auth/register`.
+
 ### The app's stylesheet
 
 Tailwind's automatic source detection is rooted at the app and does not look

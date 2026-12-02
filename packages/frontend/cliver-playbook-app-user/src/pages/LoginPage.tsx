@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -18,11 +18,15 @@ import { listOAuthProviders, oauthLoginUrl } from "cliver-playbook-app-user/api/
  * provider. The provider list is fetched live: when no provider is configured
  * the SSO section does not render at all.
  *
+ * `registerHref` is the seam for a project with its own registration page:
+ * when set, a "Create account" link to it renders in the shell's footer —
+ * the flow itself (invites, verification, copy) stays with the project.
+ *
  * After login the router decides the destination: users the server flagged
  * must_change_password go straight to the gate page, everyone else continues
  * to the page that originally linked here (or home).
  */
-export default function LoginPage() {
+export default function LoginPage({ registerHref }: { registerHref?: string }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { login } = useAuth();
@@ -56,7 +60,17 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+    <AuthShell
+      title={t("auth.loginTitle")}
+      subtitle={t("auth.loginSubtitle")}
+      footer={
+        registerHref ? (
+          <Link to={registerHref} className="text-primary hover:underline">
+            {t("auth.createAccount")}
+          </Link>
+        ) : undefined
+      }
+    >
       <form onSubmit={handleSubmit} className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="username">{t("auth.username")}</Label>
