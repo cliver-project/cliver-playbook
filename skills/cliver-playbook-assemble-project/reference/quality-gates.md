@@ -181,18 +181,31 @@ pnpm lint
 pnpm build
 ```
 
-Expected: all three pass. Then verify Tailwind scanned every package. Each
-package has a utility used only in its own pages:
+Expected: all three pass. Then verify Tailwind scanned every package that
+this profile installs. Each package has a utility used only in its own
+pages, so a missing sentinel means the package's `@source` path is wrong or
+resolves through a symlink; the build still succeeds and the page is
+silently unstyled.
+
+The check is profile-aware: run it only for packages the manifest installs,
+and record the rest as not applicable (a package that is not installed has
+no `@source` line and no sentinel — that is by design, not a failure).
+
+| Package | Sentinel | Applicable when |
+|---|---|---|
+| `cliver-playbook-app-basic` | `max-h-80` | always installed |
+| `cliver-playbook-app-user` | `break-all` | `api.features` includes `auth` |
+| `cliver-playbook-app-rag` | `max-h-80` | `api.features` includes `rag` or `rag_governance` |
+| `cliver-playbook-app-mcp` | `max-w-48` | `api.features` includes `mcp` |
 
 ```sh
+# For each applicable row:
 grep -q 'break-all' dist/assets/*.css    # user
-grep -q 'max-h-80'  dist/assets/*.css    # rag
-grep -q 'max-w-48'  dist/assets/*.css    # mcp
+grep -q 'max-h-80'  dist/assets/*.css    # basic/rag
+grep -q 'max-w-48'  dist/assets/*.css    # mcp — skip when mcp is not installed
 ```
 
-A missing sentinel means the package's `@source` path is wrong or resolves
-through a symlink; the build still succeeds and the page is silently
-unstyled. Fix the path (`node-linker=hoisted`, real directory) and rebuild.
+Fix a missing path (`node-linker=hoisted`, real directory) and rebuild.
 Re-pick the sentinel when a release changes the utility, never delete the
 gate.
 
