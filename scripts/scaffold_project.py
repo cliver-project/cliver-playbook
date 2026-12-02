@@ -1366,6 +1366,15 @@ def _self_test() -> int:
         assert "healthcheck" in compose["services"]["web"]
         assert compose["services"]["web"]["ports"] == ["127.0.0.1:${WEB_PORT:-4173}:80"]
 
+        # The E2E command owns its dev server: strict port, longer budget,
+        # graceful shutdown.
+        playwright_config = (target / "apps/web/playwright.config.ts").read_text(
+            encoding="utf-8"
+        )
+        assert "--strictPort" in playwright_config
+        assert "timeout: 120_000" in playwright_config
+        assert "gracefulShutdown" in playwright_config
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {
