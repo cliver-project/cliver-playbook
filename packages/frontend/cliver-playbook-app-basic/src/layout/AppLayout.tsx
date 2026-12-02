@@ -53,6 +53,17 @@ export interface AppLayoutProps {
    * layout deliberately knows nothing about permissions).
    */
   headerExtra?: ReactNode;
+  /**
+   * The chrome shape: a sticky header (the default, and the only shape before
+   * this prop existed) or a fixed left column. Two shapes are the ceiling —
+   * anything a project needs beyond them is a project-owned layout route.
+   */
+  variant?: "topbar" | "sidebar";
+  /**
+   * Replaces the default text mark (the app title). Consumer-owned markup: a
+   * logo, a wordmark, a link home. The package holds no brand values.
+   */
+  brand?: ReactNode;
 }
 
 /**
@@ -76,7 +87,12 @@ export interface AppLayoutProps {
  *     { element: <AppLayout navItems={[...basicNavItems, ...userNavItems]} />,
  *       children: [...basicRoutes, ...userRoutes] }
  */
-export function AppLayout({ navItems = basicNavItems, headerExtra }: AppLayoutProps) {
+export function AppLayout({
+  navItems = basicNavItems,
+  headerExtra,
+  variant = "topbar",
+  brand,
+}: AppLayoutProps) {
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -97,11 +113,85 @@ export function AppLayout({ navItems = basicNavItems, headerExtra }: AppLayoutPr
     );
   };
 
+  /** The app's mark: the consumer's `brand` or the default title text. */
+  const brandMark = brand ?? (
+    <span className="text-base font-semibold tracking-tight">{t("app.title")}</span>
+  );
+
+  const outlet = (
+    <ErrorBoundary resetKey={location.pathname}>
+      <Outlet />
+    </ErrorBoundary>
+  );
+
+  if (variant === "sidebar") {
+    const entryClass = (isActive: boolean) =>
+      `block rounded-md px-2 py-1.5 hover:bg-accent ${linkClass(isActive)}`;
+
+    return (
+      <div className="flex min-h-svh">
+        <aside className="bg-background flex w-60 shrink-0 flex-col gap-4 border-r px-3 py-4">
+          <div className="px-2">{brandMark}</div>
+          <nav className="flex flex-col gap-0.5 text-sm">
+            {navItems.flatMap((item) => {
+              const hasChildren = (item.children?.length ?? 0) > 0;
+              if (!item.to && !hasChildren) return [];
+
+              const entries = [];
+              if (item.to) {
+                entries.push(
+                  <NavLink
+                    key={`parent-${item.to}`}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => entryClass(isActive)}
+                  >
+                    {t(item.labelKey)}
+                  </NavLink>,
+                );
+              } else {
+                // A dropdown-only group in the sidebar is a plain label —
+                // the children below it are always visible.
+                entries.push(
+                  <p key={`label-${item.labelKey}`} className="text-muted-foreground px-2 py-1.5">
+                    {t(item.labelKey)}
+                  </p>,
+                );
+              }
+              for (const child of item.children ?? []) {
+                if (!child.to) continue;
+                entries.push(
+                  <NavLink
+                    key={`child-${child.to}`}
+                    to={child.to}
+                    end={child.end}
+                    className={({ isActive }) => `pl-8 ${entryClass(isActive)}`}
+                  >
+                    {t(child.labelKey)}
+                  </NavLink>,
+                );
+              }
+              return entries;
+            })}
+          </nav>
+          <div className="mt-auto flex items-center gap-1 px-1">
+            <LanguageSwitcher />
+            <ThemeToggle />
+            {headerExtra}
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-6xl px-4 py-8">{outlet}</div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-svh">
       <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <span className="text-base font-semibold tracking-tight">{t("app.title")}</span>
+          {brandMark}
           <nav className="flex items-center gap-4 text-sm">
             {navItems.flatMap((item) => {
               const hasChildren = (item.children?.length ?? 0) > 0;
@@ -195,11 +285,7 @@ export function AppLayout({ navItems = basicNavItems, headerExtra }: AppLayoutPr
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <ErrorBoundary resetKey={location.pathname}>
-          <Outlet />
-        </ErrorBoundary>
-      </main>
+      <main className="mx-auto max-w-6xl px-4 py-8">{outlet}</main>
     </div>
   );
 }
