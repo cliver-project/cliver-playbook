@@ -702,6 +702,12 @@ def _template_context(data: dict[str, Any], plan: dict[str, Any]) -> dict[str, A
         "manifest": data,
         "modules": plan["modules"],
         "ui": data["ui"],
+        # The web chrome defaults; a manifest's ui.web_style overrides them.
+        "web_style": {
+            "layout": "topbar",
+            "accent": "neutral",
+            **(data["ui"].get("web_style") or {}),
+        },
         "api": data["api"],
         "model": data["model"],
         "agent": data["agent"],
@@ -1374,6 +1380,38 @@ def _self_test() -> int:
         assert "--strictPort" in playwright_config
         assert "timeout: 120_000" in playwright_config
         assert "gracefulShutdown" in playwright_config
+
+        # ui.web_style: the scaffold renders the chosen layout variant and a
+        # project-owned brand stylesheet; without it the output is the 0.3.1
+        # default look.
+        web_app_tsx = (target / "apps/web/src/App.tsx").read_text(encoding="utf-8")
+        assert 'variant="sidebar"' in web_app_tsx
+        brand_css = target / "apps/web/src/brand.css"
+        assert brand_css.is_file()
+        brand_text = brand_css.read_text(encoding="utf-8")
+        assert brand_text.count("--primary:") == 2, brand_text  # light + dark
+        assert "--ring" in brand_text
+        web_index_css = (target / "apps/web/src/index.css").read_text(encoding="utf-8")
+        assert '@import "./brand.css";' in web_index_css
+        unstyled = copy.deepcopy(web)
+        unstyled["ui"] = {
+            key: value
+            for key, value in unstyled["ui"].items()
+            if key != "web_style"
+        }
+        unstyled_errors = validate_manifest_data(unstyled, schema, catalog)
+        assert unstyled_errors == [], unstyled_errors
+        unstyled_target = Path(temporary) / "web-unstyled"
+        apply_project(unstyled, schema, catalog, unstyled_target)
+        unstyled_app = (unstyled_target / "apps/web/src/App.tsx").read_text(
+            encoding="utf-8"
+        )
+        assert 'variant="topbar"' in unstyled_app
+        assert not (unstyled_target / "apps/web/src/brand.css").exists()
+        unstyled_index = (unstyled_target / "apps/web/src/index.css").read_text(
+            encoding="utf-8"
+        )
+        assert '@import "./brand.css";' not in unstyled_index
 
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []

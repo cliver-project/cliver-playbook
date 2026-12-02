@@ -25,9 +25,15 @@
     "playbook": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["source", "revision"],
+      "required": [
+        "source",
+        "revision"
+      ],
       "properties": {
-        "source": {"type": "string", "minLength": 1},
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
         "revision": {
           "type": "string",
           "pattern": "^(?:v)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$|^[0-9a-f]{7,40}$"
@@ -37,42 +43,113 @@
     "scaffold": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["template", "profile"],
+      "required": [
+        "template",
+        "profile"
+      ],
       "properties": {
-        "template": {"const": "ai-native"},
+        "template": {
+          "const": "ai-native"
+        },
         "profile": {
-          "enum": ["ai-web", "ai-desktop", "ai-mobile", "ai-full", "ai-rust-bff"]
+          "enum": [
+            "ai-web",
+            "ai-desktop",
+            "ai-mobile",
+            "ai-full",
+            "ai-rust-bff"
+          ]
         },
         "reference_slices": {
           "type": "array",
           "uniqueItems": true,
-          "items": {"enum": ["products"]}
+          "items": {
+            "enum": [
+              "products"
+            ]
+          }
         }
       }
     },
     "ui": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["web", "desktop", "mobile"],
+      "required": [
+        "web",
+        "desktop",
+        "mobile"
+      ],
       "properties": {
-        "web": {"type": "boolean"},
-        "desktop": {"enum": ["none", "tauri2"]},
+        "web": {
+          "type": "boolean"
+        },
+        "desktop": {
+          "enum": [
+            "none",
+            "tauri2"
+          ]
+        },
         "mobile": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["ios", "android"],
+          "required": [
+            "ios",
+            "android"
+          ],
           "properties": {
-            "ios": {"enum": ["none", "swiftui"]},
-            "android": {"enum": ["none", "kotlin"]},
+            "ios": {
+              "enum": [
+                "none",
+                "swiftui"
+              ]
+            },
+            "android": {
+              "enum": [
+                "none",
+                "kotlin"
+              ]
+            },
             "features": {
               "type": "array",
               "uniqueItems": true,
-              "items": {"enum": ["auth", "profile", "crud"]}
+              "items": {
+                "enum": [
+                  "auth",
+                  "profile",
+                  "crud"
+                ]
+              }
             },
             "layouts": {
               "type": "array",
               "uniqueItems": true,
-              "items": {"enum": ["phone", "pad"]}
+              "items": {
+                "enum": [
+                  "phone",
+                  "pad"
+                ]
+              }
+            }
+          }
+        },
+        "web_style": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "layout": {
+              "enum": [
+                "topbar",
+                "sidebar"
+              ]
+            },
+            "accent": {
+              "enum": [
+                "neutral",
+                "indigo",
+                "teal",
+                "amber",
+                "violet"
+              ]
             }
           }
         }
@@ -81,31 +158,71 @@
     "api": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["runtime", "deployment", "features"],
+      "required": [
+        "runtime",
+        "deployment",
+        "features"
+      ],
       "properties": {
-        "runtime": {"enum": ["python", "rust"]},
-        "deployment": {"enum": ["remote", "local", "both"]},
+        "runtime": {
+          "enum": [
+            "python",
+            "rust"
+          ]
+        },
+        "deployment": {
+          "enum": [
+            "remote",
+            "local",
+            "both"
+          ]
+        },
         "features": {
           "type": "array",
           "uniqueItems": true,
           "items": {
-            "enum": ["auth", "settings", "agent", "rag", "mcp", "files", "billing", "rag_governance"]
+            "enum": [
+              "auth",
+              "settings",
+              "agent",
+              "rag",
+              "mcp",
+              "files",
+              "billing",
+              "rag_governance"
+            ]
           }
         },
         "optional_extras": {
           "type": "array",
           "uniqueItems": true,
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
     "model": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["runtime", "deployment", "capabilities"],
+      "required": [
+        "runtime",
+        "deployment",
+        "capabilities"
+      ],
       "properties": {
-        "runtime": {"enum": ["python"]},
-        "deployment": {"enum": ["remote", "local", "both"]},
+        "runtime": {
+          "enum": [
+            "python"
+          ]
+        },
+        "deployment": {
+          "enum": [
+            "remote",
+            "local",
+            "both"
+          ]
+        },
         "capabilities": {
           "type": "array",
           "uniqueItems": true,
@@ -127,18 +244,37 @@
     "agent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["runtime", "skills", "mcp", "system_one"],
+      "required": [
+        "runtime",
+        "skills",
+        "mcp",
+        "system_one"
+      ],
       "properties": {
-        "runtime": {"enum": ["agentcore", "none"]},
-        "skills": {"type": "boolean"},
-        "mcp": {"type": "boolean"},
-        "system_one": {"type": "boolean"}
+        "runtime": {
+          "enum": [
+            "agentcore",
+            "none"
+          ]
+        },
+        "skills": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "type": "boolean"
+        },
+        "system_one": {
+          "type": "boolean"
+        }
       }
     },
     "contracts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["openapi", "events"],
+      "required": [
+        "openapi",
+        "events"
+      ],
       "properties": {
         "openapi": {
           "type": "string",
@@ -153,23 +289,41 @@
     "ci": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider"],
+      "required": [
+        "provider"
+      ],
       "properties": {
-        "provider": {"enum": ["github", "gitea", "both"]}
+        "provider": {
+          "enum": [
+            "github",
+            "gitea",
+            "both"
+          ]
+        }
       }
     },
     "release": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["desktop", "mobile"],
+      "required": [
+        "desktop",
+        "mobile"
+      ],
       "properties": {
-        "desktop": {"type": "boolean"},
-        "mobile": {"type": "boolean"}
+        "desktop": {
+          "type": "boolean"
+        },
+        "mobile": {
+          "type": "boolean"
+        }
       }
     },
     "decisions": {
       "type": "array",
-      "items": {"type": "string", "minLength": 1}
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   }
 }

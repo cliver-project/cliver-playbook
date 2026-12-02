@@ -9,6 +9,9 @@ scaffold:
   reference_slices: [products]
 ui:
   web: true
+  web_style:
+    layout: sidebar
+    accent: teal
   desktop: none
   mobile:
     ios: none

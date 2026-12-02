@@ -44,6 +44,7 @@ const routes: RouteObject[] = [
   {
     element: (
       <AuthAppLayout
+        variant="{{ web_style.layout }}"
         extraNavItems={[
 {% if enabled('api.rag') %}
           ...ragNavItems,
@@ -84,6 +85,7 @@ const routes: RouteObject[] = [
   {
     element: (
       <AppLayout
+        variant="{{ web_style.layout }}"
         navItems={[
 {% if enabled('api.rag') %}
           ...ragNavItems,

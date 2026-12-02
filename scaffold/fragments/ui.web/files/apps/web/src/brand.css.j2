@@ -1,0 +1,66 @@
+{% if web_style.accent != 'neutral' %}/* Brand tokens generated from ui.web_style.accent ({{ web_style.accent }}).
+ *
+ * This file is the project's home for brand overrides: the scaffold wrote it
+ * once from the chosen preset, and it is imported after the package tokens in
+ * index.css, so it wins by cascade. Rework the values freely — the token
+ * names are the basic package's contract (styles/tokens.css); the package
+ * itself never hardcodes a brand value.
+ *
+ * Each block overrides the light and dark theme palettes with contrast-checked
+ * primaries and rings for that theme (light primary darkens for text on it,
+ * dark primary lightens for the inverted dark surface).
+ */
+{% if web_style.accent == 'indigo' %}
+:root,
+[data-theme="light"] {
+  --primary: oklch(0.51 0.19 273);
+  --primary-foreground: oklch(0.985 0.01 273);
+  --ring: oklch(0.62 0.17 273);
+}
+
+[data-theme="dark"] {
+  --primary: oklch(0.70 0.15 273);
+  --primary-foreground: oklch(0.16 0.03 273);
+  --ring: oklch(0.58 0.15 273);
+}
+{% elif web_style.accent == 'teal' %}
+:root,
+[data-theme="light"] {
+  --primary: oklch(0.55 0.11 195);
+  --primary-foreground: oklch(0.985 0.01 195);
+  --ring: oklch(0.66 0.10 195);
+}
+
+[data-theme="dark"] {
+  --primary: oklch(0.72 0.11 195);
+  --primary-foreground: oklch(0.16 0.03 195);
+  --ring: oklch(0.60 0.10 195);
+}
+{% elif web_style.accent == 'amber' %}
+:root,
+[data-theme="light"] {
+  --primary: oklch(0.74 0.16 75);
+  --primary-foreground: oklch(0.20 0.05 75);
+  --ring: oklch(0.60 0.13 70);
+}
+
+[data-theme="dark"] {
+  --primary: oklch(0.80 0.15 80);
+  --primary-foreground: oklch(0.20 0.05 80);
+  --ring: oklch(0.66 0.13 75);
+}
+{% elif web_style.accent == 'violet' %}
+:root,
+[data-theme="light"] {
+  --primary: oklch(0.54 0.22 300);
+  --primary-foreground: oklch(0.985 0.01 300);
+  --ring: oklch(0.64 0.19 300);
+}
+
+[data-theme="dark"] {
+  --primary: oklch(0.70 0.17 300);
+  --primary-foreground: oklch(0.16 0.03 300);
+  --ring: oklch(0.58 0.17 300);
+}
+{% endif %}
+{% endif %}
