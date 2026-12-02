@@ -75,6 +75,64 @@ The login page renders the backend's provider metadata. Set
 `oidc.providers.<key>.labels`, `.icon`, and `.brand_color`; do not edit the
 login page. See `reference/use-cases/configure-oidc-login.md`.
 
+### 6. Choose a layout variant
+
+The shell chrome is a prop, not a fork. `AppLayout` (and `AuthAppLayout`,
+which forwards to it) accepts `variant="topbar" | "sidebar"`:
+
+```tsx
+<AuthAppLayout variant="sidebar" extraNavItems={[...]} />
+```
+
+- `topbar` (the default) is the sticky header.
+- `sidebar` is a fixed `w-60` left column: brand on top, nav under it with
+  groups always expanded, language/theme/account controls at the bottom.
+
+The scaffold sets it from `ui.web_style.layout` in the manifest, so a fresh
+project starts in the chosen shape. Two variants is the ceiling: anything
+beyond them is a project-owned layout route (the packages' route arrays are
+composed, so the app can mount its own layout element instead).
+
+### 7. Replace the brand mark
+
+`brand?: ReactNode` on `AppLayout`/`AuthAppLayout` replaces the default
+app-title text with consumer-owned markup — a logo, a wordmark, a link home:
+
+```tsx
+<AppLayout brand={<Link to="/"><img src="/logo.svg" alt="Example" /></Link>} />
+```
+
+The package holds no brand values; the mark is project config.
+
+### 8. Generated brand.css vs manual overrides
+
+A scaffolded project with a non-neutral `ui.web_style.accent` ships
+`apps/web/src/brand.css`: light+dark overrides of `--primary`,
+`--primary-foreground` and `--ring` written once from the chosen preset and
+imported after the package tokens in `index.css`, so it wins by cascade.
+That file is project-owned — rework it freely; it is the preferred home for
+token overrides (over inline edits in `index.css`) because regenerating the
+scaffold will not touch it.
+
+With `accent: neutral` (or no `web_style`) there is no `brand.css`; use the
+manual override from step 2 when the project later wants its own palette.
+
+### 9. Reshape grouped navigation
+
+A composed app's header groups foreign packages behind dropdown parents:
+RAG, MCP, Administration (the user package's own pages) and Governance each
+render as one entry. To change the shape or the labels:
+
+- Edit the app-owned `App.tsx`: the group objects (`{ labelKey: "nav.rag",
+  children: ragNavItems }`) are plain data — unwrap to `...ragNavItems` for
+  flat entries, or regroup differently.
+- Re-label groups through the project i18n bundle — `createI18n` deep-merges
+  with the project bundle last, so a project `nav.rag` key wins.
+
+A group parent without a `to` renders as a pure dropdown trigger; one with
+its own `to` stays a link plus chevron. An entry with neither `to` nor
+`children` is skipped.
+
 ## Verify
 
 ```sh
@@ -107,6 +165,8 @@ color.
 
 - `var/playbook/packages/frontend/cliver-playbook-app-basic/src/styles/tokens.css`
   — every token name.
+- `var/playbook/packages/frontend/cliver-playbook-app-basic/src/layout/AppLayout.tsx`
+  — `variant`, `brand`, and the `NavItem` group contract.
 - `var/playbook/packages/frontend/cliver-playbook-app-basic/src/styles/index.css`
   — the Tailwind mapping and `@source`.
 - `var/playbook/packages/frontend/cliver-playbook-app-basic/src/theme/`

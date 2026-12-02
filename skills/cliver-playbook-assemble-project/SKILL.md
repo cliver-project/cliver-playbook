@@ -86,6 +86,7 @@ choices that change the module set.
 | Local models / offline | `api.deployment: local`, `model.deployment: local`, desktop | only if asked |
 | One native client only | `ai-mobile` profile with one of iOS/Android | choose the requested platform |
 | All clients on day one | `ai-full` profile | use when the brief spans web + desktop + mobile |
+| Visual identity — layout & accent | `ui.web_style: {layout: topbar|sidebar, accent: neutral|indigo|teal|amber|violet}` | prompt when `ui.web` is on; default topbar/neutral |
 
 Rules:
 
@@ -97,8 +98,11 @@ Rules:
    credentials and deployment endpoints out.
 3. Ask at most three questions per round, and only where the answer changes
    modules: web/desktop/iOS/Android, accounts/roles, RAG/MCP, local vs remote
-   models, and release targets. "You decide" means take the table's default,
-   record the assumption under `decisions`, and continue.
+   models, and release targets. When `ui.web` is on, also offer the
+   layout/accent choice — it does not change the module set, but it is the
+   one prompt that keeps two scaffolded projects from looking identical.
+   "You decide" means take the table's default, record the assumption under
+   `decisions`, and continue.
 4. Write the manifest yourself, then run
    `python3 var/playbook/scripts/scaffold_project.py --plan <manifest>` and
    show the module list and warnings. Do not ask the user to run it.
@@ -306,6 +310,21 @@ shell from nothing.
 For each capability after the shell exists, use the catalog above. Typical
 additions map to one recipe each: permissions, settings, OIDC, pagination,
 domain slice, frontend page, CRUD page, paged list, MCP tool, RAG stage.
+
+After `--apply`, tell the user what the shell shipped and where its seams
+are:
+
+- Which layout variant and accent were generated (from `ui.web_style`;
+  topbar + neutral when unset).
+- That `apps/web/src/brand.css` (present for any non-neutral accent) is the
+  project-owned home for token overrides — rework it freely.
+- That composed packages' nav entries arrive grouped behind dropdown
+  parents (RAG, MCP, Administration, Governance), and how to reshape them:
+  edit the app-owned `App.tsx`/`routes.tsx` and re-label groups through the
+  project i18n bundle (the deep merge means project keys win).
+- The `brand` and `headerExtra` props on `AppLayout`/`AuthAppLayout` for
+  the mark and account controls, with details in
+  `reference/use-cases/theme-and-branding.md`.
 
 ## Step 5 — Build one real vertical slice
 
