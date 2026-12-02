@@ -6,8 +6,11 @@
     "home": "首页",
     "products": "产品",
     "learning": "Agent 学习",
-    "runtime": "运行时设置"
+    "runtime": "运行时设置"{% if enabled('api.rag') %},
+    "rag": "知识库"{% endif %}{% if enabled('api.mcp') %},
+    "mcp": "MCP 工具"{% endif %}
   },
+{% raw %}
   "home": {
     "title": "欢迎",
     "body": "这是项目自己的首页，替换成你的业务内容。",
@@ -102,4 +105,5 @@
     "customProvider": "自定义端点",
     "unknown": "未知模型"
   }
+{% endraw %}
 }

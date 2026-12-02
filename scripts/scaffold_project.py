@@ -1413,6 +1413,46 @@ def _self_test() -> int:
         )
         assert '@import "./brand.css";' not in unstyled_index
 
+        # Composed nav arrives grouped: one dropdown parent per foreign
+        # package area, with label keys only for the enabled packages.
+        assert 'labelKey: "nav.rag"' in web_app_tsx
+        assert 'labelKey: "nav.mcp"' in web_app_tsx
+        assert "...ragNavItems" not in web_app_tsx
+        assert "...mcpNavItems" not in web_app_tsx
+        rendered_en = json.loads(
+            (target / "apps/web/src/locales/en.json").read_text(encoding="utf-8")
+        )
+        rendered_zh = json.loads(
+            (target / "apps/web/src/locales/zh.json").read_text(encoding="utf-8")
+        )
+        assert "rag" in rendered_en["nav"]
+        assert "mcp" in rendered_en["nav"]
+        assert "rag" in rendered_zh["nav"]
+        ungrouped = copy.deepcopy(web)
+        ungrouped["api"]["features"] = [
+            feature
+            for feature in ungrouped["api"]["features"]
+            if feature not in ("rag", "mcp")
+        ]
+        # agent.mcp selects api.mcp on its own, independent of api.features.
+        ungrouped["agent"]["mcp"] = False
+        ungrouped_errors = validate_manifest_data(ungrouped, schema, catalog)
+        assert ungrouped_errors == [], ungrouped_errors
+        ungrouped_target = Path(temporary) / "web-ungrouped"
+        apply_project(ungrouped, schema, catalog, ungrouped_target)
+        ungrouped_app = (ungrouped_target / "apps/web/src/App.tsx").read_text(
+            encoding="utf-8"
+        )
+        assert 'labelKey: "nav.rag"' not in ungrouped_app
+        assert 'labelKey: "nav.mcp"' not in ungrouped_app
+        ungrouped_en = json.loads(
+            (ungrouped_target / "apps/web/src/locales/en.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert "rag" not in ungrouped_en["nav"]
+        assert "mcp" not in ungrouped_en["nav"]
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {

@@ -47,13 +47,13 @@ const routes: RouteObject[] = [
         variant="{{ web_style.layout }}"
         extraNavItems={[
 {% if enabled('api.rag') %}
-          ...ragNavItems,
+          { labelKey: "nav.rag", perm: null, children: ragNavItems },
 {% endif %}
 {% if enabled('api.rag_governance') %}
           ...govNavItems,
 {% endif %}
 {% if enabled('api.mcp') %}
-          ...mcpNavItems,
+          { labelKey: "nav.mcp", perm: null, children: mcpNavItems },
 {% endif %}
           ...projectNavItems,
         ]}
@@ -88,13 +88,13 @@ const routes: RouteObject[] = [
         variant="{{ web_style.layout }}"
         navItems={[
 {% if enabled('api.rag') %}
-          ...ragNavItems,
+          { labelKey: "nav.rag", children: ragNavItems },
 {% endif %}
 {% if enabled('api.rag_governance') %}
           ...govNavItems,
 {% endif %}
 {% if enabled('api.mcp') %}
-          ...mcpNavItems,
+          { labelKey: "nav.mcp", children: mcpNavItems },
 {% endif %}
           ...projectNavItems,
         ]}

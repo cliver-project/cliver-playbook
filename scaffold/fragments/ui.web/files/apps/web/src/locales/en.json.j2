@@ -6,8 +6,11 @@
     "home": "Home",
     "products": "Products",
     "learning": "Agent learning",
-    "runtime": "Runtime settings"
+    "runtime": "Runtime settings"{% if enabled('api.rag') %},
+    "rag": "Knowledge base"{% endif %}{% if enabled('api.mcp') %},
+    "mcp": "MCP tools"{% endif %}
   },
+{% raw %}
   "home": {
     "title": "Welcome",
     "body": "This is the project-owned home page. Replace it with your domain.",
@@ -103,4 +106,5 @@
     "customProvider": "Custom endpoint",
     "unknown": "Unknown model"
   }
+{% endraw %}
 }
