@@ -1295,6 +1295,32 @@ def _self_test() -> int:
             extras_makefile
         )
 
+        # Images build from the committed lockfile, start the locked venv
+        # directly, and install the same optional extras as backend-init.
+        api_dockerfile = (
+            target / "infra" / "docker" / "api.Dockerfile"
+        ).read_text(encoding="utf-8")
+        assert (
+            "COPY services/api/pyproject.toml services/api/uv.lock ./" in api_dockerfile
+        )
+        assert "uv sync --frozen --no-dev" in api_dockerfile
+        assert 'CMD ["/app/.venv/bin/uvicorn"' in api_dockerfile
+        assert "--extra" not in api_dockerfile
+        model_dockerfile = (
+            target / "infra" / "docker" / "model.Dockerfile"
+        ).read_text(encoding="utf-8")
+        assert (
+            "COPY services/model/pyproject.toml services/model/uv.lock ./" in model_dockerfile
+        )
+        assert "uv sync --frozen --no-dev" in model_dockerfile
+        assert 'CMD ["/app/.venv/bin/uvicorn"' in model_dockerfile
+        extras_api_dockerfile = (
+            extras_target / "infra" / "docker" / "api.Dockerfile"
+        ).read_text(encoding="utf-8")
+        assert "uv sync --frozen --no-dev --extra local-system-one" in (
+            extras_api_dockerfile
+        )
+
         auth_only = copy.deepcopy(mobile)
         auth_only["scaffold"]["reference_slices"] = []
         auth_only["ui"]["mobile"] = {
