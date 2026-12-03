@@ -1372,6 +1372,25 @@ def _self_test() -> int:
         assert "healthcheck" in compose["services"]["web"]
         assert compose["services"]["web"]["ports"] == ["127.0.0.1:${WEB_PORT:-4173}:80"]
 
+        # The nginx config must be valid nginx: single-$ variables (the
+        # Makefile's $$ escaping convention does not apply here), and the web
+        # image builds from the committed lockfile like every other image.
+        assert "$$" not in nginx_conf
+        assert "proxy_set_header Host $host;" in nginx_conf
+        assert "try_files $uri $uri/ /index.html;" in nginx_conf
+        web_dockerfile = (
+            target / "infra" / "docker" / "web.Dockerfile"
+        ).read_text(encoding="utf-8")
+        assert "pnpm-lock.yaml" in web_dockerfile
+        assert "--frozen-lockfile" in web_dockerfile
+        assert "|| pnpm install" not in web_dockerfile
+        assert "COPY --from=build" in web_dockerfile
+        # The build context must not ship host state into any image.
+        dockerignore = (target / ".dockerignore").read_text(encoding="utf-8")
+        assert "**/node_modules" in dockerignore
+        assert "**/.venv" in dockerignore
+        assert "**/dist" in dockerignore
+
         # The E2E command owns its dev server: strict port, longer budget,
         # graceful shutdown.
         playwright_config = (target / "apps/web/playwright.config.ts").read_text(

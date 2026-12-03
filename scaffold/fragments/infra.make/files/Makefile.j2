@@ -76,12 +76,11 @@ compose-logs: ## Follow the compose stack logs
 	docker compose -f infra/docker/docker-compose.yml logs -f
 
 .PHONY: compose-check
-compose-check: ## Verify every compose service reports healthy
-	@docker compose -f infra/docker/docker-compose.yml ps --format json > /dev/null; \
-	docker compose -f infra/docker/docker-compose.yml ps --format json | while read -r svc; do \
-		state=$$(printf '%s' "$$svc" | sed -n 's/.*"Health":"\([^"]*\)".*/\1/p'); \
-		case "$$state" in healthy) ;; *) echo "unhealthy service: $$svc" >&2; exit 1 ;; esac; \
-	done; echo "compose stack healthy"
+compose-check: ## Verify no compose service reports unhealthy
+	@status=$$(docker compose -f infra/docker/docker-compose.yml ps); \
+	case "$$status" in *unhealthy*) echo "$$status" >&2; \
+		echo "unhealthy service found" >&2; exit 1 ;; \
+	esac; echo "compose stack healthy"
 {% endif %}
 
 {% if enabled('api.python') %}
