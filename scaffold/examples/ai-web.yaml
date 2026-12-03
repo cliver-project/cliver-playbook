@@ -2,7 +2,7 @@
 project: example-ai-web
 playbook:
   source: https://github.com/cliver-project/cliver-playbook
-  revision: "0.2.1"
+  revision: "0.4.2"
 scaffold:
   template: ai-native
   profile: ai-web

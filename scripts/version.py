@@ -29,7 +29,9 @@ PY_VERSION_LINE = re.compile(r'(?m)^version = "([^"]+)"$')
 PY_VERSION_REPLACE = re.compile(r'(?m)^(version = ")[^"]+(")$')
 PACKAGE_NAME = r"cliver-playbook-app-(?:rag-governance|basic|user|rag|mcp)"
 PY_PIN = re.compile(rf'"({PACKAGE_NAME})([^"]*)"')
-EXAMPLE_REVISION_LINE = re.compile(r'^\s*revision:\s*"([^"]+)"', re.MULTILINE)
+EXAMPLE_REVISION_LINE = re.compile(
+    r'^([ \t]*)revision:[ \t]*"([^"]+)"', re.MULTILINE
+)
 PY_PIN_REPLACE = re.compile(rf'("{PACKAGE_NAME})==[^"]+(")')
 JSON_VERSION_REPLACE = re.compile(r'(?m)^(\s*"version":\s*")[^"]+(")')
 JSON_DEP_REPLACE = re.compile(
@@ -72,7 +74,7 @@ def _example_manifests(root: Path) -> list[Path]:
 
 def _example_revision(text: str) -> str | None:
     match = EXAMPLE_REVISION_LINE.search(text)
-    return match.group(1) if match else None
+    return match.group(2) if match else None
 
 
 def _manifest_paths(root: Path) -> list[Path]:
@@ -203,7 +205,9 @@ def set_version(root: Path, version: str) -> list[str]:
         text = path.read_text(encoding="utf-8")
         if _example_revision(text) is None:
             raise ValueError(f"{path}: no playbook revision pin found")
-        new_text = EXAMPLE_REVISION_LINE.sub(f'revision: "{version}"', text, count=1)
+        new_text = EXAMPLE_REVISION_LINE.sub(
+            rf'\g<1>revision: "{version}"', text, count=1
+        )
         if new_text != text:
             path.write_text(new_text, encoding="utf-8")
             changed.append(path.relative_to(root).as_posix())
@@ -289,7 +293,12 @@ def _self_test() -> int:
 
         set_version(root, "0.2.0")
         assert set(collect_versions(root).values()) == {"0.2.0"}
-        assert _example_revision(example.read_text(encoding="utf-8")) == "0.2.0"
+        example_text = example.read_text(encoding="utf-8")
+        assert _example_revision(example_text) == "0.2.0"
+        # The rewrite must preserve the line's indentation: `revision` lives
+        # inside the `playbook:` block, and a de-indented line silently
+        # changes the manifest's structure.
+        assert '  revision: "0.2.0"' in example_text
         for name in BACKEND_PACKAGES:
             manifest = (
                 root
