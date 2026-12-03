@@ -1,13 +1,22 @@
 # Excluded from every image build context (compose builds from the project
 # root): host state must never ship into an image, and a stale host .venv or
 # node_modules would silently replace the one the image just installed.
+# Native client trees (ios/android/desktop build output) are never referenced
+# by a compose image, so they stay out of the context entirely.
 .git
-**/node_modules
-**/dist
+.venv
 **/.venv
+__pycache__
 **/__pycache__
 **/*.pyc
-**/.pytest_cache
-**/.ruff_cache
+.pytest_cache
+.ruff_cache
+node_modules
+**/node_modules
+dist
+**/dist
+apps/ios
+apps/android
+apps/desktop/src-tauri/target
 var
 .env

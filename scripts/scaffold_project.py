@@ -1350,7 +1350,9 @@ def _self_test() -> int:
         assert api_depends["db"]["condition"] == "service_healthy"
         assert "healthcheck" in compose["services"]["api"]
         assert "healthcheck" in compose["services"]["model"]
-        assert "healthcheck" in compose["services"]["migrate"] or True
+        # A one-shot has no long-running process to probe: a healthcheck on
+        # `migrate` would make compose wait on a container that exits.
+        assert "healthcheck" not in compose["services"]["migrate"]
         for compose_target in ("compose-up", "compose-down", "compose-logs", "compose-check"):
             assert f"{compose_target}:" in default_makefile, compose_target
 
@@ -1390,6 +1392,11 @@ def _self_test() -> int:
         assert "**/node_modules" in dockerignore
         assert "**/.venv" in dockerignore
         assert "**/dist" in dockerignore
+        # Native client trees never belong in a compose build context —
+        # they carry build output, gradle caches and signing keystores.
+        assert "apps/ios" in dockerignore
+        assert "apps/android" in dockerignore
+        assert "apps/desktop/src-tauri/target" in dockerignore
 
         # The E2E command owns its dev server: strict port, longer budget,
         # graceful shutdown.
@@ -1447,6 +1454,7 @@ def _self_test() -> int:
         assert "rag" in rendered_en["nav"]
         assert "mcp" in rendered_en["nav"]
         assert "rag" in rendered_zh["nav"]
+        assert "mcp" in rendered_zh["nav"]
         ungrouped = copy.deepcopy(web)
         ungrouped["api"]["features"] = [
             feature

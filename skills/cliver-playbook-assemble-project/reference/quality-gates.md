@@ -193,15 +193,20 @@ no `@source` line and no sentinel — that is by design, not a failure).
 
 | Package | Sentinel | Applicable when |
 |---|---|---|
-| `cliver-playbook-app-basic` | `max-h-80` | always installed |
+| `cliver-playbook-app-basic` | `h-14` | always installed |
 | `cliver-playbook-app-user` | `break-all` | `api.features` includes `auth` |
 | `cliver-playbook-app-rag` | `max-h-80` | `api.features` includes `rag` or `rag_governance` |
 | `cliver-playbook-app-mcp` | `max-w-48` | `api.features` includes `mcp` |
 
+Each sentinel is a utility used only in that package's own sources (basic's
+`h-14` is the topbar header height; rag's `max-h-80` is the chunk preview),
+so a missing grep means exactly that package's `@source` line is wrong.
+
 ```sh
 # For each applicable row:
+grep -q 'h-14'      dist/assets/*.css    # basic
 grep -q 'break-all' dist/assets/*.css    # user
-grep -q 'max-h-80'  dist/assets/*.css    # basic/rag
+grep -q 'max-h-80'  dist/assets/*.css    # rag
 grep -q 'max-w-48'  dist/assets/*.css    # mcp — skip when mcp is not installed
 ```
 

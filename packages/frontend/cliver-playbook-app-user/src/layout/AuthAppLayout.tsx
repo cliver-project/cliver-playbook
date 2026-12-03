@@ -42,11 +42,11 @@ export function visibleNavItems(
   return items.flatMap((item) => {
     if (item.perm !== null && !hasPerm(item.perm)) return [];
     const children = item.children ? visibleNavItems(item.children, hasPerm) : undefined;
-    if (
-      item.perm === null &&
-      children !== undefined &&
-      children.length === 0
-    ) {
+    // A pure group (no route of its own) disappears with its last visible
+    // child — an empty dropdown trigger points nowhere. A parent with its
+    // own route survives: the route is reachable even when every page
+    // beneath it is filtered out.
+    if (item.to === undefined && children !== undefined && children.length === 0) {
       return [];
     }
     return [{ ...item, ...(children ? { children } : {}) }];

@@ -75,6 +75,20 @@ describe("visibleNavItems (group rule)", () => {
       { to: "/users", labelKey: "nav.users", perm: "user:read" },
     ]);
   });
+
+  it("keeps a perm-null parent that has its own route, even with no visible children", () => {
+    const withRoute = [
+      {
+        to: "/area",
+        labelKey: "nav.area",
+        perm: null,
+        children: [{ to: "/area/x", labelKey: "nav.x", perm: "x:read" }],
+      },
+    ];
+    const visible = visibleNavItems(withRoute, () => false);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].to).toBe("/area");
+  });
 });
 
 describe("AuthAppLayout", () => {
